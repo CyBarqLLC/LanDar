@@ -269,13 +269,6 @@ html[dir="rtl"] .sched b { text-align: right; }
 .wa-go .ltr { font-size: 18px; font-weight: 500; }
 .wa-qr { display: none; }
 .qr { width: 136px; height: 136px; fill: var(--navy); }
-.chat { display: grid; gap: 24px; justify-items: end; }
-.bubble { position: relative; display: grid; gap: 4px; width: min(100%, 25em); padding: 16px 18px 14px; border: 1px solid var(--navy); font-size: 18px; line-height: 1.6; transition: background-color .2s var(--ease), color .2s var(--ease); }
-.bubble b { font-size: 15px; font-weight: 500; color: var(--soft); transition: color .2s var(--ease); }
-.bubble::after { content: ""; position: absolute; top: 100%; inset-inline-end: -1px; width: 22px; height: 11px; background: var(--navy); clip-path: polygon(0 0, 100% 0, 100% 100%); }
-html[dir="rtl"] .bubble::after { clip-path: polygon(0 0, 100% 0, 0 100%); }
-.bubble:hover { background: var(--navy); color: #fff; }
-.bubble:hover b { color: #fff; }
 
 /* process */
 .steps { display: grid; counter-reset: step; }
@@ -289,10 +282,6 @@ html[dir="rtl"] .bubble::after { clip-path: polygon(0 0, 100% 0, 0 100%); }
 .models { display: grid; gap: 44px; }
 .model h3 { font-size: 24px; font-weight: 500; line-height: 1.3; margin-top: 10px; }
 .model p { margin-top: 6px; color: var(--soft); }
-.model dl { margin: 14px 0 0; display: grid; grid-template-columns: 1fr auto; border-top: 1px solid var(--hair); }
-.model dt, .model dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--hair); font-size: 16px; }
-.model dt { color: var(--soft); }
-.model dd { font-weight: 500; text-align: end; }
 
 /* countries */
 .places { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -421,9 +410,8 @@ html[lang="ar"] .foot-brand svg { height: 42px; }
   .stamp { grid-column: 1 / -1; }
   .stamp div { padding: 12px 20px; }
 
-  .wa-qr { display: flex; align-items: center; gap: 18px; margin-top: 36px; font-size: 16px; color: var(--soft); }
-  .chat { gap: 28px; }
-  .bubble { font-size: 20px; padding: 20px 24px 18px; }
+  .wa-qr { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font-size: 16px; color: var(--soft); }
+  .wa-qr .qr { width: 168px; height: 168px; }
 
   .steps { grid-template-columns: repeat(4, 1fr); column-gap: 36px; }
   .step, .step:last-child { display: block; border-bottom: 0; border-top: 1px solid var(--navy); padding: 24px 0 0; }
