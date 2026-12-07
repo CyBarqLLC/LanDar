@@ -70,7 +70,7 @@
   var area = doc.getElementById('area');
   var out = doc.getElementById('total');
   if (area && out) {
-    var RATE = 1.99;        /* US dollars per square metre of built area, up to TIER */
+    var RATE = 1.50;        /* US dollars per square metre of built area, up to TIER */
     var TIER = 200;         /* square metres priced at RATE */
     var RATE_ABOVE = 1;     /* US dollars for each square metre above TIER */
     var LAND = 0.5;         /* US dollars per square metre of garden, for the landscape plan */
@@ -398,4 +398,19 @@
     };
     window.requestAnimationFrame(tick);
   }
+})();
+
+/* case study: view-only plans */
+(function () {
+  var lb = document.getElementById('lb'), img = document.getElementById('lbimg');
+  if (!lb) return;
+  function close() { lb.hidden = true; img.style.backgroundImage = ''; document.body.style.overflow = ''; }
+  document.querySelectorAll('.plan-fig').forEach(function (b) {
+    b.addEventListener('click', function () { img.style.backgroundImage = 'url(' + b.getAttribute('data-full') + ')'; lb.hidden = false; document.body.style.overflow = 'hidden'; });
+  });
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  ['contextmenu', 'dragstart'].forEach(function (ev) {
+    document.querySelectorAll('.plans, .lb').forEach(function (el) { el.addEventListener(ev, function (e) { e.preventDefault(); }); });
+  });
 })();
