@@ -436,3 +436,22 @@
     });
   });
 })();
+
+/* case page: gallery and tabs */
+(function () {
+  var main = document.getElementById('galmain'); if (!main) return;
+  var img = document.getElementById('galimg'), cap = document.getElementById('galcap'), thumbs = [].slice.call(document.querySelectorAll('.thumb'));
+  function show(t) { main.setAttribute('data-full', t.getAttribute('data-full')); img.style.backgroundImage = 'url(' + t.getAttribute('data-full') + ')'; cap.textContent = t.getAttribute('data-cap'); thumbs.forEach(function (x) { x.classList.toggle('on', x === t); }); }
+  thumbs.forEach(function (t) { t.addEventListener('click', function () { show(t); }); });
+  thumbs[0].classList.add('on');
+  document.querySelectorAll('.gal-chips .chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      var k = c.getAttribute('data-cat'), first = null;
+      document.querySelectorAll('.gal-chips .chip').forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+      thumbs.forEach(function (t) { var ok = k === 'all' || t.getAttribute('data-cat') === k; t.hidden = !ok; if (ok && !first) first = t; });
+      if (first) show(first);
+    });
+  });
+  var tabs = [].slice.call(document.querySelectorAll('.tab')), panels = [].slice.call(document.querySelectorAll('.panel'));
+  tabs.forEach(function (t) { t.addEventListener('click', function () { var i = t.getAttribute('data-t'); tabs.forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); }); panels.forEach(function (p) { p.hidden = p.getAttribute('data-p') !== i; }); }); });
+})();
