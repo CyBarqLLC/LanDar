@@ -405,17 +405,28 @@
 (function () {
   var grid = document.getElementById('csgrid');
   if (grid) {
-    var sels = [].slice.call(document.querySelectorAll('.sel')), cards = [].slice.call(grid.querySelectorAll('.cs-card')), cnt = document.getElementById('cscount'), empty = document.getElementById('csempty');
+    var dds = [].slice.call(document.querySelectorAll('.dd')), cards = [].slice.call(grid.querySelectorAll('.cs-card')), cnt = document.getElementById('cscount'), empty = document.getElementById('csempty'), state = {};
     var apply = function () {
       var n = 0;
       cards.forEach(function (c) {
-        var ok = sels.every(function (s) { return !s.value || c.getAttribute('data-' + s.getAttribute('data-g')) === s.value; });
+        var ok = Object.keys(state).every(function (g) { return !state[g] || c.getAttribute('data-' + g) === state[g]; });
         c.hidden = !ok; if (ok) n++;
       });
       if (cnt) cnt.textContent = n === 1 ? cnt.getAttribute('data-one') : cnt.getAttribute('data-n').replace('%d', n);
       if (empty) empty.hidden = n > 0;
     };
-    sels.forEach(function (s) { s.addEventListener('change', apply); });
+    var closeAll = function () { dds.forEach(function (d) { d.querySelector('.dd-p').hidden = true; d.querySelector('.dd-b').setAttribute('aria-expanded', 'false'); d.classList.remove('open'); }); };
+    dds.forEach(function (d) {
+      var btn = d.querySelector('.dd-b'), panel = d.querySelector('.dd-p'), val = d.querySelector('.dd-v'), g = d.getAttribute('data-g');
+      btn.addEventListener('click', function (e) { e.stopPropagation(); var open = panel.hidden; closeAll(); if (open) { panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); d.classList.add('open'); } });
+      panel.addEventListener('click', function (e) {
+        var o = e.target.closest('[role=option]'); if (!o) return;
+        [].slice.call(panel.querySelectorAll('[role=option]')).forEach(function (x) { x.setAttribute('aria-selected', x === o ? 'true' : 'false'); });
+        state[g] = o.getAttribute('data-v'); val.textContent = o.textContent; d.classList.toggle('set', !!state[g]); closeAll(); btn.focus(); apply();
+      });
+    });
+    document.addEventListener('click', closeAll);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
   }
 
   var car = document.getElementById('car');
@@ -460,4 +471,28 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     ['contextmenu', 'dragstart'].forEach(function (ev) { [car, lb].forEach(function (el) { el.addEventListener(ev, function (e) { e.preventDefault(); }); }); });
   }
+})();
+
+/* branded numeric keypad on touch screens */
+(function () {
+  var pad = document.getElementById('pad');
+  if (!pad || !window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  var inputs = [document.getElementById('area'), document.getElementById('land')].filter(Boolean), cur = null;
+  var hide = function () { pad.hidden = true; cur = null; document.body.classList.remove('pad-open'); };
+  inputs.forEach(function (inp) {
+    inp.setAttribute('inputmode', 'none');
+    inp.addEventListener('focus', function () {
+      cur = inp; var host = inp.closest('.field') || inp.closest('.subfield'); host.parentNode.insertBefore(pad, host.nextSibling); pad.hidden = false; document.body.classList.add('pad-open'); setTimeout(function () { pad.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
+    });
+  });
+  pad.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  pad.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !cur) return; var k = b.getAttribute('data-k'), v = cur.value;
+    if (k === 'ok') { cur.blur(); hide(); return; }
+    if (k === 'del') v = v.slice(0, -1);
+    else if (k === '.') { if (v.indexOf('.') < 0 && v) v += '.'; }
+    else if (v.length < 8) v = (v === '0') ? k : v + k;
+    cur.value = v; cur.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.addEventListener('click', function (e) { if (!pad.hidden && !e.target.closest('#pad') && !e.target.closest('.field') && !e.target.closest('.subfield')) { if (cur) cur.blur(); hide(); } });
 })();
