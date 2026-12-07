@@ -414,3 +414,25 @@
     document.querySelectorAll('.plans, .lb').forEach(function (el) { el.addEventListener(ev, function (e) { e.preventDefault(); }); });
   });
 })();
+
+/* case studies filters */
+(function () {
+  var grid = document.getElementById('csgrid');
+  if (!grid) return;
+  var state = {}, cards = [].slice.call(grid.querySelectorAll('.cs-card')), empty = document.getElementById('csempty');
+  function apply() {
+    var n = 0;
+    cards.forEach(function (c) {
+      var ok = Object.keys(state).every(function (g) { return !state[g] || c.getAttribute('data-' + g) === state[g]; });
+      c.hidden = !ok; if (ok) n++;
+    });
+    if (empty) empty.hidden = n > 0;
+  }
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.getAttribute('data-g'); state[g] = b.getAttribute('data-v');
+      document.querySelectorAll('.chip[data-g="' + g + '"]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      apply();
+    });
+  });
+})();
