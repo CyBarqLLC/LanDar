@@ -1,12 +1,16 @@
-/* LanDar site: menu, sample file sheets, cost calculator, copy buttons and the 3D concept models. No dependencies. */
+/* LanDar site: menu, sample file sheets, cost calculator and the 3D example models. No dependencies. */
 (function () {
   'use strict';
 
   var doc = document, root = doc.documentElement, body = doc.body;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- header and menu ---------- */
-  var bar = doc.querySelector('.bar');
+  /* remember a language choice so the visitor is not redirected again */
+  [].forEach.call(doc.querySelectorAll('a[data-lang-switch]'), function (a) {
+    a.addEventListener('click', function () { try { localStorage.setItem('landar-lang', a.getAttribute('hreflang')); } catch (e) {} });
+  });
+
+  /* ---------- menu ---------- */
   var burger = doc.querySelector('.burger');
   var sheet = doc.getElementById('menu');
   function setMenu(open) {
@@ -14,28 +18,16 @@
     if (burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (sheet) sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
   }
-  if (burger) {
+  if (burger && sheet) {
     burger.addEventListener('click', function () { setMenu(!body.classList.contains('menu-open')); });
     sheet.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
-    window.addEventListener('resize', function () { if (window.innerWidth >= 1000) setMenu(false); });
+    window.addEventListener('resize', function () { if (window.innerWidth >= 1100) setMenu(false); });
   }
-  function onScroll() {
-    if (!bar) return;
-    bar.classList.toggle('is-stuck', window.scrollY > 6);
-    var max = root.scrollHeight - window.innerHeight;
-    bar.style.setProperty('--read', max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : '0');
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
 
-  /* current section in the desktop nav, and the phone action bar */
+  /* current section in the desktop navigation */
   var navLinks = [].slice.call(doc.querySelectorAll('.nav a'));
-  var dock = doc.querySelector('.dock');
-  var hero = doc.querySelector('.hero');
-  var contact = doc.getElementById('contact');
-  var foot = doc.querySelector('.foot');
-  if ('IntersectionObserver' in window) {
+  if ('IntersectionObserver' in window && navLinks.length) {
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -43,19 +35,6 @@
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     [].forEach.call(doc.querySelectorAll('main section[id]'), function (s) { spy.observe(s); });
-
-    if (dock) {
-      var seen = { hero: true, contact: false, foot: false };
-      var dockIO = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.target === hero) seen.hero = en.isIntersecting;
-          if (en.target === contact) seen.contact = en.isIntersecting;
-          if (en.target === foot) seen.foot = en.isIntersecting;
-        });
-        dock.classList.toggle('is-on', !seen.hero && !seen.contact && !seen.foot);
-      }, { threshold: 0.05 });
-      [hero, contact, foot].forEach(function (el) { if (el) dockIO.observe(el); });
-    }
   }
 
   /* ---------- sample file: one sheet at a time ---------- */
@@ -86,7 +65,8 @@
 
   /* ---------- cost calculator ----------
      The first TIER square metres of built area cost RATE each, every square metre above that costs RATE_ABOVE.
-     The landscape plan is priced on the garden area. The 3D model has one fixed price. */
+     The landscape plan is priced on the garden area. The 3D model has one fixed price.
+     The visitor can type the area in square metres or square feet; the price is always worked out in square metres. */
   var area = doc.getElementById('area');
   var out = doc.getElementById('total');
   if (area && out) {
@@ -95,18 +75,22 @@
     var RATE_ABOVE = 1;     /* US dollars for each square metre above TIER */
     var LAND = 0.5;         /* US dollars per square metre of garden, for the landscape plan */
     var MODEL = 99;         /* fixed price of the 3D model */
+    var FT = 10.7639;       /* square feet in a square metre */
 
     var land = doc.getElementById('land'), withLand = doc.getElementById('withland'), landRow = doc.getElementById('landrow');
     var with3d = doc.getElementById('with3d');
     var bill = doc.getElementById('bill'), empty = doc.getElementById('billempty'), rowsEl = doc.getElementById('billrows');
     var note = doc.getElementById('billnote'), send = doc.getElementById('calcwa');
+    var eq = doc.getElementById('eq'), unitBtns = [].slice.call(doc.querySelectorAll('.unit button'));
     var base = send ? send.getAttribute('href') : '';
+    var unit = 'm';   /* 'm' or 'ft' */
     var T = function (k) { return rowsEl.getAttribute('data-' + k) || ''; };
     var num = function (v) { return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
     var fixed = function (v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var amount = function (v) { return '$' + fixed(v); };
     var words = function (v) { return T('words').replace('%s', fixed(v)); };
-    var read = function (el) { return el ? Math.max(0, Math.min(1000000, parseFloat(el.value) || 0)) : 0; };
+    var toM = function (v) { return unit === 'ft' ? v / FT : v; };
+    var read = function (el) { return el ? Math.max(0, Math.min(10000000, parseFloat(el.value) || 0)) : 0; };
     var line = function (name, sub, value) {
       var row = doc.createElement('div'); row.className = 'bill-row';
       var left = doc.createElement('div');
@@ -116,12 +100,13 @@
       row.appendChild(left); row.appendChild(v);
       rowsEl.appendChild(row);
     };
-    var per = function (metres, rate) { return T('sub').replace('%a', num(metres)).replace('%r', words(rate)); };
+    var per = function (metres, rate) { return T('sub').replace('%a', num(Math.round(metres * 100) / 100)).replace('%r', words(rate)); };
 
     var calc = function () {
-      var v = read(area);
-      var hasLand = withLand && withLand.checked, garden = hasLand ? read(land) : 0, extra = with3d && with3d.checked;
+      var vIn = read(area), v = toM(vIn);
+      var hasLand = withLand && withLand.checked, garden = hasLand ? toM(read(land)) : 0, extra = with3d && with3d.checked;
       if (landRow) landRow.hidden = !hasLand;
+      if (eq) eq.textContent = vIn > 0 ? (unit === 'm' ? T('eq-ft').replace('%s', num(Math.round(vIn * FT))) : T('eq-m').replace('%s', num(Math.round(v * 10) / 10))) : '';
       if (!(v > 0)) { bill.hidden = true; empty.hidden = false; if (send) send.setAttribute('href', base); return; }
       var first = Math.min(v, TIER), rest = Math.max(0, v - TIER);
       var design = first * RATE + rest * RATE_ABOVE;
@@ -140,26 +125,52 @@
       if (rest > 0) text += ' ' + T('save').replace('%s', words(v * RATE - design));
       note.textContent = text;
       if (send) {
-        var msg = T('msg').replace('%a', num(v)) + (garden > 0 ? T('msg-land').replace('%l', num(garden)) : '') + (extra ? T('msg-3d') : '') + T('msg-end').replace('%t', words(sum));
+        var msg = T('msg').replace('%a', num(Math.round(v * 10) / 10)) + (garden > 0 ? T('msg-land').replace('%l', num(Math.round(garden * 10) / 10)) : '') + (extra ? T('msg-3d') : '') + T('msg-end').replace('%t', words(sum));
         send.setAttribute('href', base + '?text=' + encodeURIComponent(msg));
       }
       empty.hidden = true; bill.hidden = false;
     };
+
+    var presets = [].slice.call(doc.querySelectorAll('.presets [data-area]'));
+    var unitLabels = [].slice.call(doc.querySelectorAll('[data-unit-label]'));
+    var syncUnit = function () {
+      unitBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-unit') === unit ? 'true' : 'false'); });
+      unitLabels.forEach(function (el) { el.textContent = el.getAttribute('data-' + unit); });
+      presets.forEach(function (b) {
+        var m2 = parseFloat(b.getAttribute('data-area'));
+        var n = unit === 'ft' ? Math.round(m2 * FT / 100) * 100 : m2;
+        b.setAttribute('data-value', String(n));
+        b.querySelector('.ltr').textContent = num(n);
+      });
+    };
+    unitBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var next = b.getAttribute('data-unit');
+        if (next === unit) return;
+        [area, land].forEach(function (el) {
+          if (el && el.value !== '') {
+            var v = parseFloat(el.value) || 0;
+            el.value = String(Math.round(next === 'ft' ? v * FT : v / FT));
+          }
+        });
+        unit = next; syncUnit(); calc();
+      });
+    });
 
     [area, land].forEach(function (el) { if (el) el.addEventListener('input', calc); });
     [withLand, with3d].forEach(function (el) { if (el) el.addEventListener('change', calc); });
     if (withLand) withLand.addEventListener('change', function () { if (withLand.checked && land && !land.value) land.focus(); });
     [].forEach.call(doc.querySelectorAll('.stepper'), function (btn) {
       btn.addEventListener('click', function () {
-        var step = parseFloat(btn.getAttribute('data-step')) || 0;
-        var cur = read(area);
-        area.value = String(Math.max(0, cur + step));
+        var step = (parseFloat(btn.getAttribute('data-step')) || 0) * (unit === 'ft' ? 10 : 1);
+        area.value = String(Math.max(0, read(area) + step));
         calc();
       });
     });
-    [].forEach.call(doc.querySelectorAll('.presets [data-area]'), function (btn) {
-      btn.addEventListener('click', function () { area.value = btn.getAttribute('data-area'); calc(); });
+    presets.forEach(function (btn) {
+      btn.addEventListener('click', function () { area.value = btn.getAttribute('data-value'); calc(); });
     });
+    syncUnit();
     calc();
   }
 
